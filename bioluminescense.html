@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<title>Electroluminescenst Wave</title>
+	<script type="text/javascript">
+		// ported from processing...
+		var elc="#00FFAA";
+		var bkg="#000020";
+		var rings;
+		var mortality = 180;
+		var initialSize = 30;
+		var expansionRate = 3;
+		var timeConstant = 25;
+		var animator;
+		var fps = 60;
+		var frameCount = 0;
+		var canRect;
+		var mouseIsDown = false;
+		var addRing=false;
+		var mx;
+		var my;
+		
+		//Class Ring
+		function Ring(x, y){
+			this.x = x;
+			this.y = y;
+			this.birth = frameCount;
+			this.age = 0;
+		}
+		
+		Ring.prototype.draw=function (c){
+			this.age = frameCount-this.birth;
+			var decay = Math.exp(-this.age/timeConstant);
+			c.save();
+			c.fillStyle="rgba(0,196,196,"+decay+")";
+			c.beginPath();
+			c.arc(this.x, this.y,this.age*expansionRate, 0, Math.PI*2, false);
+			c.fill();
+			c.restore();
+		}
+		//end ring
+		
+		function resizeCanvas(){
+			canRect=can.getBoundingClientRect();
+			can.width=Math.round(canRect.width);
+			can.height=Math.round(canRect.height);
+		}
+
+		function init(){
+			rings=new Array();
+			can=document.getElementById("can");
+			ctx=can.getContext("2d");
+			resizeCanvas();
+			can.onmousedown=mouseDown;
+			can.onmouseup=mouseUp;
+			can.onmousemove=mouseMove;
+			can.ontouchstart=touchStart;
+			can.ontouchend=mouseUp;
+			can.ontouchmove=touchMove;
+			var bdy = document.getElementsByTagName("body");
+			bdy.onmouseup=mouseUp;
+			bdy.ontouchcancel=mouseUp;
+			window.addEventListener("resize", resizeCanvas);
+			animator=setInterval("draw()", 1000/fps);
+		}
+		
+		function draw(){
+			//
+			frameCount++;
+			ctx.clearRect(0,0,can.width,can.height);
+			// check for new rings
+			if(addRing || mouseIsDown) {
+				rings.push(new Ring(mx, my));
+				addRing=false;
+			}
+			// draw rings
+			for(var i=0; i<rings.length; i++){
+				if(rings[i].age > mortality) rings.splice(i,1);
+				if(i<rings.length) {
+					rings[i].draw(ctx);
+				}
+			}
+		}
+		
+		function mouseDown(e){
+			mouseIsDown=true;
+			mx=e.pageX-can.offsetLeft;
+			my=e.pageY-can.offsetTop;
+			addRing=true;
+		}
+		
+		function touchStart(e){
+			mouseIsDown=true;
+			mx=e.targetTouches[0].pageX-can.offsetLeft;
+			my=e.targetTouches[0].pageY-can.offsetTop;
+			addRing=true;
+		}
+		
+		function mouseMove(e){
+			if(mouseIsDown) {
+				mx=e.pageX-can.offsetLeft;
+				my=e.pageY-can.offsetTop;
+				addRing=true;
+			}
+		}
+	
+	function touchMove(e){
+		if(mouseIsDown){
+			mx=e.targetTouches[0].pageX-can.offsetLeft;
+			my=e.targetTouches[0].pageY-can.offsetTop;
+			addRing=true;
+		}
+	}
+			
+	function mouseUp(){
+		mouseIsDown=false;
+	}
+	</script>
+	<style>
+		* {
+			box-sizing: border-box;
+			margin: 0;
+			padding: 0;
+		}
+		body {
+			background-color: black;
+			color: #AAA;
+			display: flex;
+			flex-direction: column;
+			height: 100dvh;
+			padding: 4px;
+		}
+		p {
+			flex-shrink: 0;
+			padding: 4px 0;
+		}
+		canvas {
+			flex: 1 1 0;
+			min-height: 0;
+			width: 100%;
+			border-width: 2px;
+			border-style: solid;
+			background-color: #000020;
+			display: block;
+		}
+	</style>
+</head>
+<body onload="init()">
+	<p>Click on the image to see electroluminescense.</p>
+	<canvas id="can">
+	</canvas>
+	<p>Copyright 2013 Jon Pellant</p>
+</body>
+</html>

@@ -90,12 +90,13 @@
 		}
 		
 		function touchStart(e){
+			e.preventDefault();
 			mouseIsDown=true;
 			mx=e.targetTouches[0].pageX-can.offsetLeft;
 			my=e.targetTouches[0].pageY-can.offsetTop;
 			addRing=true;
 		}
-		
+
 		function mouseMove(e){
 			if(mouseIsDown) {
 				mx=e.pageX-can.offsetLeft;
@@ -103,8 +104,9 @@
 				addRing=true;
 			}
 		}
-	
+
 	function touchMove(e){
+		e.preventDefault();
 		if(mouseIsDown){
 			mx=e.targetTouches[0].pageX-can.offsetLeft;
 			my=e.targetTouches[0].pageY-can.offsetTop;

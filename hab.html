@@ -1,45 +1,164 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>W1JP High Altitude Balloon Tracker</title>
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-2NFE96SW4M"></script>
-<script type="module" src="/analytics.js"></script>
-<script type="module" src="/hab.js"></script>
-</head>
-<body>
-<header><nav class="shell"><a href="./" class="brand">W1JP</a><span class="station">Amateur Radio</span><a class="home" href="./">← W1JP home</a></nav></header>
-<main class="shell">
-<h1><span class="visually-hidden">W1JP </span>High Altitude Balloon Tracker</h1>
-<p id="subtitle"></p>
-<form class="toolbar" id="controls">
-<label>Flight<select class="form-select" id="flight"></select></label>
-<label>From (UTC)<input class="form-control" type="date" id="start" required></label>
-<label>Through (UTC)<input class="form-control" type="date" id="end" required></label>
-<button class="btn btn-primary">Refresh</button>
-<button class="btn btn-outline-secondary" type="button" id="whole">Full flight</button>
-<label>Auto-refresh<select id="auto" class="form-select"><option value="0">Off</option><option value="15">Every 15 min</option><option value="30">Every 30 min</option></select></label>
-</form>
-<p class="feedback" id="error" role="alert"></p>
-<div class="statuses" role="status"><span id="sondeStatus"></span><span id="wsprStatus"></span><span id="retrieved"></span></div>
-<div class="overview">
-<section class="panel" id="mapPanel"><div class="section-head"><h2>Flight map</h2><button class="smallbtn" id="fullscreen">Full screen</button></div>
-<div id="map" aria-label="Interactive global flight map"></div>
-<div class="playback"><button id="play" class="smallbtn">Play</button><input id="slider" aria-label="Playback position" type="range" min="0" max="0" value="0"><output id="frame"></output></div>
-<div class="mapfoot"><span><i></i> Earlier to later</span><span id="coordinates">Coordinates · Maidenhead</span></div></section>
-<section class="panel"><div class="section-head"><h2>Flight summary</h2><small id="state"></small></div><dl id="summary"></dl></section>
-</div>
-<div class="analysis">
-<section class="panel"><div class="section-head"><h2>Telemetry</h2><select id="metric" aria-label="Telemetry metric"></select></div><p class="chart-note" id="telNote"></p><div class="plot"><canvas id="telChart" aria-label="Telemetry time series"></canvas></div></section>
-<section class="panel"><div class="section-head"><h2>RF analysis</h2><select id="rfMetric" aria-label="RF metric"></select></div><p class="chart-note" id="rfNote"></p><div class="plot"><canvas id="rfChart" aria-label="WSPR reception chart"></canvas></div></section>
-</div>
-<div class="zoom"><label>Chart window <select id="zoom"><option value="0">Selected dates</option><option value="24">24 hours</option><option value="6">6 hours</option><option value="1">1 hour</option></select></label><input id="pan" aria-label="Chart window position" type="range" min="0" max="100" value="100" disabled></div>
-<section class="panel reception"><div class="section-head"><h2>Reception reports</h2><small>WSPR.live</small></div>
-<p>Reports match the transmitter callsign and band. Flight attribution is unconfirmed. Map paths connect reported grid centers.</p>
-<p id="rfStats"></p>
-<div class="tablebar"><label>Search reports <input class="form-control" id="search" type="search" placeholder="Callsign or grid"></label><span id="count"></span></div>
-<div class="table-responsive"><table><thead><tr id="columns"></tr></thead><tbody id="records"></tbody></table></div>
-<div class="pager"><button class="smallbtn" id="prev">Previous</button><output id="page"></output><button class="smallbtn" id="next">Next</button></div></section>
-<section class="panel export"><h2>Export data</h2><select id="dataset" aria-label="Export dataset"><option value="telemetry">Decoded telemetry</option><option value="receptions">Filtered WSPR reports</option></select><select id="format" aria-label="Export format"><option>CSV</option><option>JSON</option><option>GeoJSON</option><option>KML</option></select><button class="smallbtn" id="download">Download</button></section>
-<footer>Data sources and references <a href="https://amateur.sondehub.org/">SondeHub Amateur</a><a href="https://wspr.live/">WSPR.live</a><a href="https://wsprnet.org/">WSPRnet</a><a href="https://wspr.rocks/">WSPR Rocks</a></footer>
-</main></body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>W1JP High Altitude Balloon Tracker</title>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2NFE96SW4M"></script>
+    <script type="module" src="/analytics.js"></script>
+    <script type="module" src="/hab.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav class="shell">
+        <a href="./" class="brand">W1JP</a><span class="station">Amateur Radio</span
+        ><a class="home" href="./">← W1JP home</a>
+      </nav>
+    </header>
+    <main class="shell">
+      <h1><span class="visually-hidden">W1JP </span>High Altitude Balloon Tracker</h1>
+      <p id="subtitle"></p>
+      <form class="toolbar" id="controls">
+        <label>Flight<select class="form-select" id="flight"></select></label>
+        <label>From (UTC)<input class="form-control" type="date" id="start" required /></label>
+        <label>Through (UTC)<input class="form-control" type="date" id="end" required /></label>
+        <button class="btn btn-primary">Refresh</button>
+        <button class="btn btn-outline-secondary" type="button" id="whole">Full flight</button>
+        <label
+          >RF auto-refresh<select id="auto" class="form-select">
+            <option value="0">Off</option>
+            <option value="15">Every 15 min</option>
+            <option value="30">Every 30 min</option>
+          </select></label
+        >
+      </form>
+      <p class="feedback" id="error" role="alert"></p>
+      <div class="statuses" role="status">
+        <span id="sondeStatus"></span><span id="wsprStatus"></span><span id="retrieved"></span>
+      </div>
+      <div class="overview">
+        <section class="panel" id="mapPanel">
+          <div class="section-head">
+            <h2>Flight map</h2>
+            <button class="smallbtn" id="fullscreen">Full screen</button>
+          </div>
+          <div id="map" aria-label="Interactive global flight map"></div>
+          <div class="playback">
+            <button id="play" class="smallbtn">Play</button
+            ><input
+              id="slider"
+              aria-label="Playback position"
+              type="range"
+              min="0"
+              max="0"
+              value="0"
+            /><output id="frame"></output>
+          </div>
+          <div class="mapfoot">
+            <span><i></i> Earlier to later · dashed over 1 h</span
+            ><span id="coordinates">Coordinates · Maidenhead</span>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="section-head">
+            <h2>Flight summary</h2>
+            <small id="state"></small>
+          </div>
+          <dl id="summary"></dl>
+          <p class="chart-note" id="flightReport"></p>
+        </section>
+      </div>
+      <div class="analysis">
+        <section class="panel">
+          <div class="section-head">
+            <h2>Telemetry</h2>
+            <select id="metric" aria-label="Telemetry metric"></select>
+          </div>
+          <p class="chart-note" id="telNote"></p>
+          <div class="plot"><canvas id="telChart" aria-label="Telemetry time series"></canvas></div>
+        </section>
+        <section class="panel">
+          <div class="section-head">
+            <h2>RF analysis</h2>
+            <select id="rfMetric" aria-label="RF metric"></select>
+          </div>
+          <p class="chart-note" id="rfNote"></p>
+          <div class="plot"><canvas id="rfChart" aria-label="WSPR reception chart"></canvas></div>
+        </section>
+      </div>
+      <div class="zoom">
+        <label
+          >Chart window
+          <select id="zoom">
+            <option value="0">Selected dates</option>
+            <option value="24">24 hours</option>
+            <option value="6">6 hours</option>
+            <option value="1">1 hour</option>
+          </select></label
+        ><input
+          id="pan"
+          aria-label="Chart window position"
+          type="range"
+          min="0"
+          max="100"
+          value="100"
+          disabled
+        />
+      </div>
+      <section class="panel reception">
+        <div class="section-head">
+          <h2>Reception reports</h2>
+          <small>WSPR.live</small>
+        </div>
+        <p>
+          Callsign matches are candidate balloon reports. Verified slots match a documented
+          transmission time, callsign and grid. Paths connect grid centers.
+        </p>
+        <p id="rfStats"></p>
+        <div class="tablebar">
+          <label
+            >Search reports
+            <input
+              class="form-control"
+              id="search"
+              type="search"
+              placeholder="Callsign or grid" /></label
+          ><span id="count"></span>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr id="columns"></tr>
+            </thead>
+            <tbody id="records"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <button class="smallbtn" id="prev">Previous</button><output id="page"></output
+          ><button class="smallbtn" id="next">Next</button>
+        </div>
+      </section>
+      <section class="panel export">
+        <h2>Export data</h2>
+        <select id="dataset" aria-label="Export dataset">
+          <option value="telemetry">Decoded telemetry</option>
+          <option value="receptions">Filtered WSPR reports</option>
+          <option value="all">All WSPR reports in range</option></select
+        ><select id="format" aria-label="Export format">
+          <option>CSV</option>
+          <option>JSON</option>
+          <option>GeoJSON</option>
+          <option>KML</option></select
+        ><button class="smallbtn" id="download">Download</button>
+        <button class="smallbtn" id="cancelExport" hidden>Cancel</button
+        ><output id="exportStatus"></output>
+      </section>
+      <footer>
+        Data sources and references <a href="https://amateur.sondehub.org/">SondeHub Amateur</a
+        ><a href="https://wspr.live/">WSPR.live</a><a href="https://wsprnet.org/">WSPRnet</a
+        ><a href="https://wspr.rocks/">WSPR Rocks</a
+        ><a href="/hab-licenses.txt">Software licenses</a>
+      </footer>
+    </main>
+  </body>
+</html>

@@ -5,15 +5,22 @@ import land from './land.json';
 import { splitLine, gridCenter, locator } from './geodesy.js';
 
 const node = (s) => Object.assign(document.createElement('span'), { textContent: s });
-export function flightMap() {
+export function flightMap(onSelect) {
   const map = L.map('map', {
     preferCanvas: true,
     minZoom: 0,
     zoomSnap: 0.1,
     worldCopyJump: true,
   }).setView([20, 0], 2);
+  // Keep stacking independent of the order in which layers are toggled.
+  map.createPane('atlas').style.zIndex = '350';
+  map.createPane('telemetryFixes').style.zIndex = '450';
+  map.createPane('flightPins').style.zIndex = '600';
+  const fixRenderer = L.svg({ pane: 'telemetryFixes' });
+  const pinRenderer = L.svg({ pane: 'flightPins' });
   const atlas = L.layerGroup().addTo(map);
   L.geoJSON(land, {
+    pane: 'atlas',
     interactive: false,
     style: { color: '#728f98', weight: 0.65, fillColor: '#cbd9d5', fillOpacity: 1 },
   }).addTo(atlas);
@@ -23,7 +30,7 @@ export function flightMap() {
         [lat, -180],
         [lat, 180],
       ],
-      { weight: 0.6, color: '#88a4ac', interactive: false },
+      { pane: 'atlas', weight: 0.6, color: '#88a4ac', interactive: false },
     ).addTo(atlas);
   for (let lon = -180; lon <= 180; lon += 30)
     L.polyline(
@@ -31,7 +38,7 @@ export function flightMap() {
         [-80, lon],
         [80, lon],
       ],
-      { weight: 0.6, color: '#88a4ac', interactive: false },
+      { pane: 'atlas', weight: 0.6, color: '#88a4ac', interactive: false },
     ).addTo(atlas);
   const streets = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
@@ -40,7 +47,7 @@ export function flightMap() {
   atlas.getAttribution = () => 'Natural Earth';
   map.attributionControl.addAttribution('Natural Earth');
   const path = L.layerGroup().addTo(map),
-    markers = L.layerGroup(),
+    markers = L.layerGroup().addTo(map),
     receivers = L.layerGroup(),
     links = L.layerGroup(),
     pins = L.layerGroup().addTo(map);
@@ -73,8 +80,10 @@ export function flightMap() {
     .addTo(map);
   L.control.scale({ imperial: false }).addTo(map);
   let cursor;
-  function mark(layer, latlon, label, color, radius) {
-    return L.circleMarker(latlon, {
+  function mark(layer, latlon, label, color, radius, onClick) {
+    const marker = L.circleMarker(latlon, {
+      renderer: layer === pins ? pinRenderer : layer === markers ? fixRenderer : undefined,
+      className: onClick ? 'selectable-fix' : undefined,
       color: '#fff',
       weight: 1.5,
       fillColor: color,
@@ -83,10 +92,13 @@ export function flightMap() {
     })
       .bindPopup(node(label))
       .addTo(layer);
+    if (onClick) marker.on('click', onClick);
+    return marker;
   }
   function at(p) {
     frameTime = p?.t;
     solarLayer();
+    if (cursor && p && cursor.getLatLng().equals([p.lat, p.lon])) return;
     if (cursor) cursor.remove();
     cursor = p
       ? mark(
@@ -95,6 +107,7 @@ export function flightMap() {
           new Date(p.t).toISOString() + ' · ' + locator(p.lat, p.lon),
           '#d85225',
           7,
+          () => onSelect(p),
         )
       : null;
   }
@@ -109,6 +122,7 @@ export function flightMap() {
     at,
     update(f, points, stats, rows) {
       for (const l of [path, markers, receivers, links, pins]) l.clearLayers();
+      cursor = null;
       const bounds = [];
       if (f.launchCoordinates) {
         mark(
@@ -136,7 +150,8 @@ export function flightMap() {
           [p.lat, p.lon],
           new Date(p.t).toISOString() + ' · ' + locator(p.lat, p.lon),
           '#226b87',
-          3,
+          5,
+          () => onSelect(p),
         );
       }
       at(points.at(-1));

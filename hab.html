@@ -9,14 +9,13 @@
     <script type="module" src="/hab.js"></script>
   </head>
   <body>
-    <header>
-      <nav class="shell">
-        <a href="./" class="brand">W1JP</a><span class="station">Amateur Radio</span
-        ><a class="home" href="./">← W1JP home</a>
-      </nav>
-    </header>
-    <main class="shell">
-      <h1><span class="visually-hidden">W1JP </span>High Altitude Balloon Tracker</h1>
+    <nav class="navbar navbar-dark bg-dark">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="index.html">W1JP</a>
+      </div>
+    </nav>
+    <main class="container-md py-4">
+      <h1>High Altitude Balloon Tracker</h1>
       <p id="subtitle"></p>
       <form class="toolbar" id="controls">
         <label>Flight<select class="form-select" id="flight"></select></label>
@@ -40,11 +39,11 @@
         <section class="panel" id="mapPanel">
           <div class="section-head">
             <h2>Flight map</h2>
-            <button class="smallbtn" id="fullscreen">Full screen</button>
+            <button class="btn btn-outline-secondary btn-sm" id="fullscreen">Full screen</button>
           </div>
           <div id="map" aria-label="Interactive global flight map"></div>
           <div class="playback">
-            <button id="play" class="smallbtn">Play</button
+            <button id="play" class="btn btn-outline-secondary btn-sm">Play</button
             ><input
               id="slider"
               aria-label="Playback position"
@@ -53,6 +52,8 @@
               max="0"
               value="0"
             /><output id="frame"></output>
+            <button id="focusFix" class="btn btn-outline-primary btn-sm">Inspect fix</button>
+            <button id="clearFix" class="btn btn-outline-secondary btn-sm" hidden>Clear fix</button>
           </div>
           <div class="mapfoot">
             <span><i></i> Earlier to later · dashed over 1 h</span
@@ -61,18 +62,35 @@
         </section>
         <section class="panel">
           <div class="section-head">
-            <h2>Flight summary</h2>
+            <h2>
+              <button
+                id="summaryToggle"
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                aria-expanded="true"
+                aria-controls="summaryBody"
+              >
+                Flight summary ▾
+              </button>
+            </h2>
             <small id="state"></small>
           </div>
-          <dl id="summary"></dl>
-          <p class="chart-note" id="flightReport"></p>
+          <div id="summaryBody">
+            <dl id="summary"></dl>
+            <p class="chart-note" id="flightReport"></p>
+          </div>
         </section>
       </div>
+      <p id="fixStatus" class="form-text" role="status" hidden></p>
       <div class="analysis">
         <section class="panel">
           <div class="section-head">
             <h2>Telemetry</h2>
-            <select id="metric" aria-label="Telemetry metric"></select>
+            <select
+              class="form-select form-select-sm w-auto"
+              id="metric"
+              aria-label="Telemetry metric"
+            ></select>
           </div>
           <p class="chart-note" id="telNote"></p>
           <div class="plot"><canvas id="telChart" aria-label="Telemetry time series"></canvas></div>
@@ -80,7 +98,11 @@
         <section class="panel">
           <div class="section-head">
             <h2>RF analysis</h2>
-            <select id="rfMetric" aria-label="RF metric"></select>
+            <select
+              class="form-select form-select-sm w-auto"
+              id="rfMetric"
+              aria-label="RF metric"
+            ></select>
           </div>
           <p class="chart-note" id="rfNote"></p>
           <div class="plot"><canvas id="rfChart" aria-label="WSPR reception chart"></canvas></div>
@@ -89,7 +111,7 @@
       <div class="zoom">
         <label
           >Chart window
-          <select id="zoom">
+          <select class="form-select form-select-sm w-auto" id="zoom">
             <option value="0">Selected dates</option>
             <option value="24">24 hours</option>
             <option value="6">6 hours</option>
@@ -134,23 +156,24 @@
           </table>
         </div>
         <div class="pager">
-          <button class="smallbtn" id="prev">Previous</button><output id="page"></output
-          ><button class="smallbtn" id="next">Next</button>
+          <button class="btn btn-outline-secondary btn-sm" id="prev">Previous</button
+          ><output id="page"></output
+          ><button class="btn btn-outline-secondary btn-sm" id="next">Next</button>
         </div>
       </section>
       <section class="panel export">
         <h2>Export data</h2>
-        <select id="dataset" aria-label="Export dataset">
+        <select class="form-select form-select-sm w-auto" id="dataset" aria-label="Export dataset">
           <option value="telemetry">Decoded telemetry</option>
           <option value="receptions">Filtered WSPR reports</option>
           <option value="all">All WSPR reports in range</option></select
-        ><select id="format" aria-label="Export format">
+        ><select class="form-select form-select-sm w-auto" id="format" aria-label="Export format">
           <option>CSV</option>
           <option>JSON</option>
           <option>GeoJSON</option>
           <option>KML</option></select
-        ><button class="smallbtn" id="download">Download</button>
-        <button class="smallbtn" id="cancelExport" hidden>Cancel</button
+        ><button class="btn btn-outline-secondary btn-sm" id="download">Download</button>
+        <button class="btn btn-outline-secondary btn-sm" id="cancelExport" hidden>Cancel</button
         ><output id="exportStatus"></output>
       </section>
       <footer>

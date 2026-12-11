@@ -1,70 +1,10 @@
+/* Use the same Bootstrap page styles as Horizon and Gridsquare. */
 :root {
-  --ink: #162e38;
-  --muted: #506673;
-  --edge: #cad6da;
-  --paper: #fff;
-  --ground: #f1f5f5;
-  --accent: #176c68;
-  --mast: #15343f;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ink: #dfebeb;
-    --muted: #afc1c4;
-    --edge: #405760;
-    --paper: #172c33;
-    --ground: #102128;
-    --accent: #80d6c8;
-    --mast: #122b34;
-    color-scheme: dark;
-  }
-}
-body {
-  background: var(--ground);
-  color: var(--ink);
-  font:
-    15px/1.5 system-ui,
-    sans-serif;
-}
-.shell {
-  max-width: 1500px;
-  width: 94%;
-  margin: auto;
-}
-header {
-  background: var(--mast);
-  color: white;
-  border-bottom: 3px solid #3eac9b;
-}
-nav {
-  height: 54px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-nav a {
-  color: white;
-  text-decoration: none;
-}
-.brand {
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-}
-.station {
-  border-left: 1px solid #719095;
-  padding-left: 16px;
-}
-.home {
-  margin-left: auto;
-  font-size: 14px;
-}
-h1 {
-  font-size: clamp(1.65rem, 3vw, 2.65rem);
-  letter-spacing: -0.045em;
-  font-weight: 700;
-  margin: 26px 0 4px;
+  --ink: var(--bs-body-color);
+  --muted: var(--bs-secondary-color);
+  --edge: var(--bs-border-color);
+  --paper: var(--bs-body-bg);
+  --accent: var(--bs-link-color);
 }
 #subtitle,
 .mapfoot,
@@ -83,7 +23,7 @@ small,
 .zoom {
   background: var(--paper);
   border: 1px solid var(--edge);
-  border-radius: 7px;
+  border-radius: var(--bs-border-radius);
 }
 .toolbar,
 .export,
@@ -111,26 +51,6 @@ footer {
 .toolbar label:first-child {
   flex: 1;
   min-width: 170px;
-}
-select,
-.form-select,
-.form-control {
-  background-color: var(--paper);
-  color: var(--ink);
-  border: 1px solid var(--edge);
-  border-radius: 4px;
-  padding: 5px 8px;
-  font-size: 14px;
-}
-.form-select {
-  padding-right: 32px;
-}
-.toolbar button {
-  font-size: 14px;
-}
-.btn-primary {
-  background: #146d67;
-  border-color: #146d67;
 }
 .statuses {
   font:
@@ -173,22 +93,9 @@ select,
   border-bottom: 1px solid var(--edge);
   min-height: 52px;
 }
-h2 {
-  font-size: 18px;
-  letter-spacing: -0.025em;
-  font-weight: 680;
+.panel h2 {
+  font-size: 1.25rem;
   margin: 0;
-}
-.smallbtn {
-  background: var(--paper);
-  border: 1px solid var(--edge);
-  color: var(--ink);
-  border-radius: 4px;
-  padding: 4px 10px;
-  font-size: 13px;
-}
-button:disabled {
-  opacity: 0.5;
 }
 #map {
   height: clamp(330px, 45vh, 540px);
@@ -205,7 +112,7 @@ button:disabled {
   border-bottom: 1px solid var(--edge);
 }
 input[type='range'] {
-  accent-color: #207a72;
+  accent-color: var(--bs-primary);
 }
 .playback input,
 .zoom input {
@@ -323,9 +230,6 @@ footer a {
   .toolbar label:first-child {
     width: 100%;
   }
-  .shell {
-    width: 95%;
-  }
   .statuses {
     display: grid;
     gap: 0;
@@ -344,8 +248,5 @@ footer a {
   }
   .playback output {
     width: 100%;
-  }
-  .station {
-    font-size: 13px;
   }
 }

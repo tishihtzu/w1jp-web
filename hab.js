@@ -16,10 +16,11 @@ const date = (t) => new Date(t).toISOString().slice(0, 10);
 const fmt = (v, d = 0) =>
   v == null ? '—' : v.toLocaleString('en-US', { maximumFractionDigits: d });
 const unit = (v, u, d = 0) => (v == null ? '—' : fmt(v, d) + ' ' + u);
-const map = flightMap(),
+const map = flightMap(inspectFix),
   table = receptionTable(),
   telChart = chartPanel(el('telChart')),
   rfChart = chartPanel(el('rfChart'));
+let focus, focusRequest;
 let active,
   model,
   playTimer,
@@ -38,32 +39,97 @@ function frame() {
   map.at(p);
   el('frame').value = p ? utc(p.t) : 'No telemetry fixes';
 }
+function focusReports() {
+  const rows = focus?.rows ?? model.rows;
+  table.update(rows);
+  el('rfStats').textContent =
+    (focus?.limited || (!focus && model.limited)
+      ? 'Report limit reached. Results may be partial. '
+      : '') + rfStats(rows);
+  charts();
+}
+
+async function inspectFix(point = model?.points[Number(el('slider').value)]) {
+  if (!point) return;
+  stop();
+  focusRequest?.abort();
+  const request = new AbortController();
+  focusRequest = request;
+  const window = 10 * 60000;
+  const selected = {
+    point,
+    start: Math.max(model.start, point.t - window),
+    end: Math.min(model.end, point.t + window + 1),
+    rows: [],
+    loading: false,
+  };
+  focus = selected;
+  el('slider').value = model.points.indexOf(point);
+  frame();
+  el('clearFix').hidden = false;
+  el('fixStatus').hidden = false;
+  const context = 'Fix ' + utc(point.t) + ' · RF reports within ±10 minutes of the fix';
+  el('fixStatus').textContent = context;
+  if (!model.f.sources.includes('wspr')) {
+    focusReports();
+    return;
+  }
+  selected.loading = true;
+  focusReports();
+  try {
+    const result = await acquire(wsprUrl(model.f, selected.start, selected.end), request.signal);
+    if (request.signal.aborted) return;
+    Object.assign(selected, spots(result.data, model.f, selected.start, selected.end));
+    el('fixStatus').textContent = context + ' · ' + result.status;
+  } catch (error) {
+    if (request.signal.aborted) return;
+    el('fixStatus').textContent = context + ' · WSPR.live failed · ' + error.message;
+  }
+  selected.loading = false;
+  focusReports();
+}
+
+function clearFix() {
+  focusRequest?.abort();
+  focus = null;
+  el('clearFix').hidden = true;
+  el('fixStatus').hidden = true;
+}
+
 function charts() {
   if (!model) return;
-  const { start, end, points, rows, stats } = model;
+  const { start, end, points, stats } = model;
+  const rows = focus?.rows ?? model.rows;
+  el('zoom').disabled = Boolean(focus);
   const width = Math.min(end - start, Number(el('zoom').value) * 3600000 || end - start);
-  el('pan').disabled = width >= end - start;
-  const from = start + ((end - start - width) * Number(el('pan').value)) / 100,
-    through = from + width;
+  el('pan').disabled = Boolean(focus) || width >= end - start;
+  const from = focus?.start ?? start + ((end - start - width) * Number(el('pan').value)) / 100,
+    through = focus?.end ?? from + width;
   const within = (r) => r.t >= from && r.t < through;
   const key = el('metric').value;
   const fallback = new Map(stats.legs.map((l) => [l.b.t, l[key]]));
   const kinematic = key === 'speed' || key === 'heading';
-  const samples = points
+  const samples = (focus ? [focus.point] : points)
     .filter(within)
     .map((p) => (kinematic && p[key] == null ? { ...p, [key]: fallback.get(p.t) ?? null } : p));
   const ok = telChart(key, samples, from, through, stats.legs);
   el('telNote').textContent = ok
     ? kinematic
-      ? 'Reported where available, otherwise derived from track legs'
-      : 'Decoded observations · UTC'
+      ? focus
+        ? fmt(samples[0][key], 1) + ' · Recorded or track-derived'
+        : 'Reported where available, otherwise derived from track legs'
+      : focus
+        ? metricNames[key] + ' · ' + fmt(samples[0][key], 2)
+        : 'Decoded observations · UTC'
     : 'No measurements in this window';
   const rf = rfChart(el('rfMetric').value, rows.filter(within), from, through);
-  el('rfNote').textContent = model.aggregate
-    ? 'Choose up to seven days for individual reports'
-    : rf
-      ? 'Individual reception reports · UTC'
-      : 'No measurements in this window';
+  el('rfNote').textContent = focus?.loading
+    ? 'Loading reports near selected fix'
+    : !focus && model.aggregate
+      ? 'Choose up to seven days for individual reports'
+      : rf
+        ? 'Individual reception reports · UTC'
+        : 'No measurements in this window';
 }
 function render() {
   const { f, points, rows, stats, limited, counts } = model,
@@ -124,15 +190,11 @@ function render() {
   );
   map.update(f, points, stats, rows);
   el('slider').max = Math.max(0, points.length - 1);
-  el('slider').value = el('slider').max;
+  el('slider').value = focus ? points.indexOf(focus.point) : el('slider').max;
+  el('focusFix').disabled = !points.length;
   el('play').disabled = el('slider').disabled = points.length < 2;
   frame();
-  table.update(rows);
-  el('rfStats').textContent =
-    (limited
-      ? 'First ' + LIMIT + ' reports only. Narrow the date range for complete detail. '
-      : '') + rfStats(rows);
-  charts();
+  focusReports();
 }
 async function refresh(force = false, automatic = false) {
   const f = flights[el('flight').value];
@@ -149,6 +211,7 @@ async function refresh(force = false, automatic = false) {
     el('error').textContent = e.message;
     return;
   }
+  clearFix();
   active?.abort();
   active = new AbortController();
   const signal = active.signal;
@@ -276,7 +339,22 @@ el('whole').onclick = () => selectFlight(true);
 el('flight').onchange = () => selectFlight();
 for (const id of ['start', 'end']) el(id).onchange = () => refresh();
 for (const id of ['metric', 'rfMetric', 'zoom', 'pan']) el(id).oninput = charts;
+el('summaryToggle').onclick = () => {
+  const body = el('summaryBody');
+  body.hidden = !body.hidden;
+  el('summaryToggle').setAttribute('aria-expanded', String(!body.hidden));
+  el('summaryToggle').textContent = body.hidden ? 'Flight summary ▸' : 'Flight summary ▾';
+};
+el('focusFix').onclick = () => inspectFix();
+el('clearFix').onclick = () => {
+  clearFix();
+  focusReports();
+};
 el('slider').oninput = () => {
+  if (focus) {
+    clearFix();
+    focusReports();
+  }
   stop();
   frame();
 };
@@ -285,12 +363,20 @@ el('play').onclick = () => {
     stop();
     return;
   }
+  if (focus) {
+    clearFix();
+    focusReports();
+  }
   if (el('slider').value === el('slider').max) el('slider').value = 0;
   frame();
   el('play').textContent = 'Pause';
   playTimer = setInterval(() => {
     el('slider').stepUp();
     frame();
+    if (focus) {
+      clearFix();
+      focusReports();
+    }
     if (el('slider').value === el('slider').max) stop();
   }, 250);
 };
@@ -299,7 +385,7 @@ el('auto').onchange = () => {
   const minutes = Number(el('auto').value);
   if (minutes)
     autoTimer = setInterval(() => {
-      if (!pending && !exportRequest && !document.hidden) refresh(false, true);
+      if (!pending && !focus && !exportRequest && !document.hidden) refresh(false, true);
     }, minutes * 60000);
 };
 el('fullscreen').onclick = async () => {
@@ -348,9 +434,9 @@ el('download').onclick = async () => {
       kind,
       rows,
       model.f,
-      model.start,
-      model.end,
-      kind === 'receptions' && !all && model.limited,
+      kind === 'receptions' && !all && focus ? focus.start : model.start,
+      kind === 'receptions' && !all && focus ? focus.end : model.end,
+      kind === 'receptions' && !all && (focus?.limited ?? model.limited),
     );
     const url = URL.createObjectURL(
       new Blob([contents], {
@@ -376,5 +462,4 @@ el('download').onclick = async () => {
     exportRequest = null;
   }
 };
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', charts);
 selectFlight();

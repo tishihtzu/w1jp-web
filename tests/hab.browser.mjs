@@ -82,6 +82,18 @@ test('dashboard navigation, maps, charts, exports, range and source states', asy
   await page.locator('#zoom').selectOption('6');
   await page.locator('#slider').fill('0');
   assert.match(await page.locator('#frame').innerText(), /15:00/);
+  await page.locator('.leaflet-flightPins-pane .selectable-fix').first().click();
+  await page.waitForFunction(() =>
+    document.querySelector('#fixStatus').textContent.includes('Retrieved'),
+  );
+  assert.match(await page.locator('#telNote').innerText(), /12,000/);
+  assert.equal(await page.locator('#records tr').count(), 1);
+  await page.locator('#clearFix').click();
+  assert.ok(await page.locator('#fixStatus').isHidden());
+  await page.locator('#summaryToggle').click();
+  assert.ok(await page.locator('#summaryBody').isHidden());
+  await page.locator('#summaryToggle').click();
+  assert.ok(await page.locator('#summaryBody').isVisible());
   await page.locator('#search').fill('nomatch');
   assert.equal(await page.locator('#records tr').count(), 0);
   await page.locator('#format').selectOption('GeoJSON');
@@ -95,6 +107,10 @@ test('dashboard navigation, maps, charts, exports, range and source states', asy
   assert.ok(await page.evaluate(() => !!document.fullscreenElement));
   await page.locator('#fullscreen').click();
   await page.emulateMedia({ colorScheme: 'dark' });
+  assert.equal(
+    await page.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor),
+    'rgb(255, 255, 255)',
+  );
   await page.setViewportSize({ width: 375, height: 812 });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   mode = 'failed';
@@ -108,7 +124,7 @@ test('dashboard navigation, maps, charts, exports, range and source states', asy
     document.querySelector('#sondeStatus').textContent.includes('0 fixes'),
   );
   assert.ok(await page.locator('#play').isDisabled());
-  await page.locator('a.home').click();
-  assert.equal(page.url(), root);
+  await page.getByRole('navigation').getByRole('link', { name: 'W1JP' }).click();
+  assert.equal(page.url(), new URL('index.html', root).href);
   assert.deepEqual(errors, []);
 });

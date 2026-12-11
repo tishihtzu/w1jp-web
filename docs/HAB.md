@@ -19,7 +19,7 @@ flowchart LR
     N --> E[Local download]
 ```
 
-Vite builds a standalone HTML entry and bundles its ES modules. Bootstrap supplies controls and base styles. The responsive layout and color scheme live in `hab.css`. Firebase serves the generated files from `dist`. The requests originate in the visitor's browser. A proxy would add a deployment, operational responsibility and potentially billing for centralized caching or credentials. Both upstreams supported anonymous browser reads during validation.
+Vite builds a standalone HTML entry and bundles its ES modules. Bootstrap supplies controls and base styles. The responsive layout lives in `hab.css`. The page uses the site’s Bootstrap light appearance. Firebase serves the generated files from `dist`. The requests originate in the visitor's browser. A proxy would add a deployment, operational responsibility and potentially billing for centralized caching or credentials. Both upstreams supported anonymous browser reads during validation.
 
 ## N4EAR evidence
 
@@ -118,7 +118,7 @@ npm run build
 npm run preview
 ```
 
-Run `npm run test:browser` with Google Chrome installed to build the distribution and exercise it with Playwright Core (development only, Apache-2.0). The browser suite starts a loopback preview and intercepts the public APIs with explicitly synthetic responses. The Node tests also use synthetic frames and reception records. For live acceptance, open launch day, select Full flight, inspect date-line segments, scrub playback, toggle receivers on the launch-day map, change a chart window, sort and filter the report table, and download data. Test a fresh request with one source blocked, then repeat a previously cached selection offline. Verify both color schemes and a 375-pixel viewport.
+Run `npm run test:browser` with Google Chrome installed to build the distribution and exercise it with Playwright Core (development only, Apache-2.0). The browser suite starts a loopback preview and intercepts the public APIs with explicitly synthetic responses. The Node tests also use synthetic frames and reception records. For live acceptance, open launch day, select Full flight, inspect date-line segments, scrub playback, toggle receivers on the launch-day map, change a chart window, sort and filter the report table, and download data. Test a fresh request with one source blocked, then repeat a previously cached selection offline. Verify the light appearance under both system color preferences and at a 375-pixel viewport.
 
 A separate live Chrome run on December 11 retrieved 1,268 launch-day reports from 98 receivers. The full-range aggregate returned 61,271 reports from 713 receivers. A paged full-range JSON export independently returned all 61,271 unique spot IDs, including 14 reports in the three corroborated slots. Accepted position segments gave 6.46 net longitudinal circuits, with six legs excluded. The operator estimate uses its own flight record.
 

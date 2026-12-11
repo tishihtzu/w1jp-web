@@ -1,0 +1,149 @@
+import 'bootstrap/dist/css/bootstrap.min.css';
+import './hab.css';
+import flights from './hab/flights.json';
+import {DAY,LIMIT,validateRange,sondeUrl,wsprUrl,telemetry,spots} from './hab/data.js';
+import {acquire} from './hab/cache.js';
+import {trackStats,locator} from './hab/geodesy.js';
+import {flightMap} from './hab/map.js';
+import {chartPanel,metricNames} from './hab/charts.js';
+import {serialize} from './hab/export.js';
+import {receptionTable,rfStats} from './hab/receptions.js';
+
+const el=id=>document.getElementById(id);
+const utc=t=>new Date(t).toISOString().slice(0,19).replace('T',' ')+' UTC';
+const date=t=>new Date(t).toISOString().slice(0,10);
+const fmt=(v,d=0)=>v==null?'—':v.toLocaleString('en-US',{maximumFractionDigits:d});
+const unit=(v,u,d=0)=>v==null?'—':fmt(v,d)+' '+u;
+const map=flightMap(), table=receptionTable(), telChart=chartPanel(el('telChart')), rfChart=chartPanel(el('rfChart'));
+let active,model,playTimer,autoTimer,pending=false;
+flights.forEach((f,i)=>el('flight').add(new Option(f.payload+' · '+f.name,i)));
+for(const [i,[key,name]] of Object.entries(metricNames).entries()) el(i<5?'metric':'rfMetric').add(new Option(name,key));
+function stop(){clearInterval(playTimer);playTimer=null;el('play').textContent='Play';}
+function frame(){
+  const p=model?.points[Number(el('slider').value)];
+  map.at(p);el('frame').value=p?utc(p.t):'No telemetry fixes';
+}
+function charts(){
+  if(!model) return;
+  const {start,end,points,rows,stats}=model;
+  const width=Math.min(end-start,Number(el('zoom').value)*3600000 || end-start);
+  el('pan').disabled=width>=end-start;
+  const from=start+(end-start-width)*Number(el('pan').value)/100, through=from+width;
+  const within=r=>r.t>=from && r.t<through;
+  const ok=telChart(el('metric').value,points.filter(within),from,through,stats.legs);
+  el('telNote').textContent=ok?'Decoded observations · UTC':'No measurements in this window';
+  const rf=rfChart(el('rfMetric').value,rows.filter(within),from,through);
+  el('rfNote').textContent=model.aggregate?'Choose up to seven days for individual reports':rf?'Individual reception reports · UTC':'No measurements in this window';
+}
+function render(){
+  const {f,points,rows,stats,limited,counts}=model, p=points.at(-1);
+  const historical=Boolean(f.endDate && Date.parse(f.endDate)+DAY<Date.now());
+  const hours=p?(Date.now()-p.t)/3600000:null;
+  el('state').textContent=historical?'Historical flight':!p?'Unknown':hours>2?'Stale telemetry':'Recent telemetry';
+  const leg=stats.legs.at(-1), last=leg?.b===p?leg:null;
+  const speed=p?.speed??last?.speed,heading=p?.heading??last?.heading;
+  const alt=points.map(p=>p.alt).filter(v=>v!==null);
+  const span=points.length>1?p.t-points[0].t:null;
+  const data={
+    'Latest fix (UTC)':p?utc(p.t).slice(0,16):'—',
+    'Position':p?p.lat.toFixed(3)+'°, '+p.lon.toFixed(3)+'°':'—',
+    'Maidenhead':p?p.grid??locator(p.lat,p.lon):'—','Altitude':p?.alt!=null?fmt(p.alt*3.28084)+' ft / '+fmt(p.alt)+' m':'—',
+    ['Ground speed'+(p?.speed==null&&speed!=null?' (derived)':'')]:speed!=null?fmt(speed/1.852)+' kt / '+fmt(speed)+' km/h':'—',
+    ['Heading'+(p?.heading==null&&heading!=null?' (derived)':'')]:unit(heading,'°'),
+    'Outside temperature':unit(p?.temperature,'°C',1),'Battery voltage':unit(p?.voltage,'V',2),
+    'Observed duration':span==null?'—':unit(span/3600000,'h',1),
+    'Observed track':stats.legs.length?unit(stats.km,'km'):'—',
+    'Net longitude / circuits':stats.legs.length?fmt(stats.degrees,1)+'° / '+fmt(stats.circuits,2):'—',
+    'Altitude min / avg / max':alt.length?[alt.reduce((a,b)=>Math.min(a,b)),alt.reduce((a,b)=>a+b,0)/alt.length,alt.reduce((a,b)=>Math.max(a,b))].map(n=>fmt(n)).join(' / ')+' m':'—',
+    'Candidate spots / stations':counts?fmt(counts.spots)+' / '+fmt(counts.stations)+(limited?'*':''):'—',
+    'Latest telemetry age':hours===null?'—':hours>48?unit(hours/24,'days'):unit(hours,'h',1)
+  };
+  el('summary').replaceChildren(...Object.entries(data).flatMap(([k,v])=>['dt','dd'].map((tag,i)=>Object.assign(document.createElement(tag),{textContent:i?v:k}))));
+  map.update(f,points,stats,rows);
+  el('slider').max=Math.max(0,points.length-1);el('slider').value=el('slider').max;el('play').disabled=el('slider').disabled=points.length<2;frame();
+  table.update(rows);el('rfStats').textContent=(limited?'First '+LIMIT+' reports only. Narrow the date range for complete detail. ':'')+rfStats(rows);
+  charts();
+}
+async function refresh(force=false){
+  const f=flights[el('flight').value];
+  const start=Math.max(Date.parse(el('start').value),f.launchTime?Date.parse(f.launchTime):0);
+  const end=Math.min(Date.parse(el('end').value)+DAY,Date.now());
+  try{
+    validateRange(start,end);
+    if(el('start').value<f.launchDate || (f.endDate && el('end').value>f.endDate)) throw Error('Choose dates inside the configured flight.');
+  }catch(e){el('error').textContent=e.message;return;}
+  active?.abort();active=new AbortController();
+  const signal=active.signal;pending=true;stop();
+  el('error').textContent='';
+  model={f,start,end,points:[],stats:trackStats([]),rows:[],counts:null,limited:false,aggregate:end-start>7*DAY};
+  const m=model, stamps=[];
+  el('retrieved').textContent='';el('sondeStatus').textContent='SondeHub · loading';el('wsprStatus').textContent='WSPR.live · loading';
+  render();
+  async function load(source,status,name,getUrl,apply){
+    if(!f.sources.includes(source)){el(status).textContent=name+' · disabled';return;}
+    try{
+      const result=await acquire(getUrl(),signal,{force,ttl:end<Date.now()-DAY?7*DAY:900000});
+      if(signal.aborted)return;
+      const n=apply(result.data);
+      stamps.push(result.stamp);
+      el('retrieved').textContent='Last retrieval · '+utc(Math.max(...stamps));
+      el(status).textContent=name+' · '+result.status+' · '+n;
+      render();
+    }catch(e){if(!signal.aborted) el(status).textContent=name+' · Failed · '+e.message;}
+  }
+  await Promise.all([
+    load('sondehub','sondeStatus','SondeHub',()=>sondeUrl(f,start,end),data=>{
+      m.points=telemetry(data,f,start,end);m.stats=trackStats(m.points);return m.points.length+' fixes';
+    }),
+    load('wspr','wsprStatus','WSPR.live',()=>wsprUrl(f,start,end,m.aggregate),data=>{
+      if(m.aggregate){
+        const r=data?.data?.[0];
+        if(!r || ![r.spots,r.stations].every(n=>/^\d+$/.test(n)&&Number.isSafeInteger(Number(n)))) throw Error('Invalid WSPR totals');
+        m.counts={spots:Number(r.spots),stations:Number(r.stations)};
+      }else{
+        Object.assign(m,spots(data,f,start,end));
+        m.counts={spots:m.rows.length,stations:new Set(m.rows.map(r=>r.rx)).size};
+      }
+      return m.counts.spots+(m.limited?'+':'')+' reports';
+    })
+  ]);
+  if(!signal.aborted)pending=false;
+}
+function selectFlight(full=false){
+  const f=flights[el('flight').value],latest=f.endDate??date(Date.now());
+  for(const id of ['start','end']){el(id).min=f.launchDate;el(id).max=latest;}
+  el('end').value=full?latest:f.endDate?f.launchDate:latest;
+  el('start').value=full?date(Math.max(Date.parse(f.launchDate),Date.parse(latest)-119*DAY)):el('end').value;
+  el('subtitle').textContent=f.organization+'  ·  '+f.payload+'  ·  '+f.bandLabel+' WSPR';
+  refresh();
+}
+el('controls').onsubmit=e=>{e.preventDefault();refresh(true);};
+el('whole').onclick=()=>selectFlight(true);el('flight').onchange=()=>selectFlight();
+for(const id of ['start','end']) el(id).onchange=()=>refresh();
+for(const id of ['metric','rfMetric','zoom','pan']) el(id).oninput=charts;
+el('slider').oninput=()=>{stop();frame();};
+el('play').onclick=()=>{
+  if(playTimer){stop();return;}
+  if(el('slider').value===el('slider').max)el('slider').value=0;
+  frame();el('play').textContent='Pause';
+  playTimer=setInterval(()=>{el('slider').stepUp();frame();if(el('slider').value===el('slider').max)stop();},250);
+};
+el('auto').onchange=()=>{
+  clearInterval(autoTimer);const minutes=Number(el('auto').value);
+  if(minutes)autoTimer=setInterval(()=>{if(!pending && !document.hidden)refresh();},minutes*60000);
+};
+el('fullscreen').onclick=async()=>{
+  try{if(document.fullscreenElement) await document.exitFullscreen();else await el('mapPanel').requestFullscreen();}
+  catch{el('error').textContent='Full screen is unavailable in this browser.';}
+};
+document.onfullscreenchange=()=>{el('fullscreen').textContent=document.fullscreenElement?'Exit full screen':'Full screen';};
+el('download').onclick=()=>{
+  const kind=el('dataset').value,format=el('format').value.toLowerCase();
+  const rows=kind==='telemetry'?model.points:table.filtered();
+  if(!rows.length){el('error').textContent='No matching rows to export.';return;}
+  const contents=serialize(format,kind,rows,model.f,model.start,model.end,kind==='receptions'&&model.limited);
+  const url=URL.createObjectURL(new Blob([contents],{type:{json:'application/json',geojson:'application/geo+json',csv:'text/csv',kml:'application/vnd.google-earth.kml+xml'}[format]}));
+  const a=document.createElement('a');a.href=url;a.download=[model.f.payload,date(model.start),kind].join('-')+'.'+format;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',charts);
+selectFlight();

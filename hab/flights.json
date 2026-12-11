@@ -1,0 +1,50 @@
+[
+  {
+    "name": "EARS pico balloon",
+    "callsign": "N4EAR",
+    "payload": "N4EAR-1",
+    "organization": "Englewood Amateur Radio Society",
+    "launchDate": "2026-02-18",
+    "launchTime": null,
+    "launchLocation": "Englewood, Florida",
+    "launchCoordinates": [
+      26.96,
+      -82.35
+    ],
+    "launchPrecision": "approximate town location",
+    "endDate": "2026-06-02",
+    "band": 21,
+    "bandLabel": "15 m",
+    "protocol": "SkyTracker WSPR via APRS-IS",
+    "telemetryIdentifiers": [
+      "1Z2LKI",
+      "1C2VKS"
+    ],
+    "sources": [
+      "sondehub",
+      "wspr"
+    ],
+    "flightReport": {
+      "durationDays": 103,
+      "circuits": "6⅔",
+      "source": "https://earsradioclub.org/June2026EARS.pdf"
+    },
+    "verifiedSequence": [
+      {
+        "utc": "2026-02-26T23:30:00Z",
+        "call": "N4EAR",
+        "grid": "QL63"
+      },
+      {
+        "utc": "2026-02-26T23:32:00Z",
+        "call": "1Z2LKI",
+        "grid": "QL63"
+      },
+      {
+        "utc": "2026-02-26T23:34:00Z",
+        "call": "1C2VKS",
+        "grid": "QL63"
+      }
+    ]
+  }
+]

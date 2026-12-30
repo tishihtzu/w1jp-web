@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>W1JP High Altitude Balloon Tracker</title>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-2NFE96SW4M"></script>
+    <script
+      async
+      src="https://www.googletagmanager.com/gtag/js?id=G-2NFE96SW4M"
+    ></script>
     <script type="module" src="/analytics.js"></script>
     <script type="module" src="/hab.js"></script>
   </head>
@@ -15,35 +18,68 @@
       </div>
     </nav>
     <main class="container-md py-4">
+      <h1>
+        Englewood Amateur Radio Society's HAB (High Altitude Baloon Project)
+      </h1>
+      <p class="">
+        <a href="https://earsradioclub.org">EARS</a> (Englewood Amateur Radio
+        Society) is my local radio club. One of the things we do is work with
+        our local STEM schools to do some interesting activites. One of these
+        activites is HAB (High Altitude Ballooning). Below is a tracker you can
+        use to track the balloons we have launched.
+      </p>
+      <p>
+        As we add more balloons, you will be able to track them live here. So go
+        ahead and bookmark this page.
+      </p>
       <h1>High Altitude Balloon Tracker</h1>
       <p id="subtitle"></p>
       <form class="toolbar" id="controls">
         <label>Flight<select class="form-select" id="flight"></select></label>
-        <label>From (UTC)<input class="form-control" type="date" id="start" required /></label>
-        <label>Through (UTC)<input class="form-control" type="date" id="end" required /></label>
-        <button class="btn btn-primary">Refresh</button>
-        <button class="btn btn-outline-secondary" type="button" id="whole">Full flight</button>
         <label
-          >RF auto-refresh<select id="auto" class="form-select">
+          >From (UTC)<input
+            class="form-control"
+            type="date"
+            id="start"
+            required
+        /></label>
+        <label
+          >Through (UTC)<input
+            class="form-control"
+            type="date"
+            id="end"
+            required
+        /></label>
+        <button class="btn btn-primary">Refresh</button>
+        <button class="btn btn-outline-secondary" type="button" id="whole">
+          Full flight
+        </button>
+        <label
+          >RF auto-refresh
+          <select id="auto" class="form-select">
             <option value="0">Off</option>
             <option value="15">Every 15 min</option>
             <option value="30">Every 30 min</option>
-          </select></label
-        >
+          </select>
+        </label>
       </form>
       <p class="feedback" id="error" role="alert"></p>
       <div class="statuses" role="status">
-        <span id="sondeStatus"></span><span id="wsprStatus"></span><span id="retrieved"></span>
+        <span id="sondeStatus"></span><span id="wsprStatus"></span
+        ><span id="retrieved"></span>
       </div>
       <div class="overview">
         <section class="panel" id="mapPanel">
           <div class="section-head">
             <h2>Flight map</h2>
-            <button class="btn btn-outline-secondary btn-sm" id="fullscreen">Full screen</button>
+            <button class="btn btn-outline-secondary btn-sm" id="fullscreen">
+              Full screen
+            </button>
           </div>
           <div id="map" aria-label="Interactive global flight map"></div>
           <div class="playback">
-            <button id="play" class="btn btn-outline-secondary btn-sm">Play</button
+            <button id="play" class="btn btn-outline-secondary btn-sm">
+              Play</button
             ><input
               id="slider"
               aria-label="Playback position"
@@ -52,8 +88,16 @@
               max="0"
               value="0"
             /><output id="frame"></output>
-            <button id="focusFix" class="btn btn-outline-primary btn-sm">Inspect fix</button>
-            <button id="clearFix" class="btn btn-outline-secondary btn-sm" hidden>Clear fix</button>
+            <button id="focusFix" class="btn btn-outline-primary btn-sm">
+              Inspect fix
+            </button>
+            <button
+              id="clearFix"
+              class="btn btn-outline-secondary btn-sm"
+              hidden
+            >
+              Clear fix
+            </button>
           </div>
           <div class="mapfoot">
             <span><i></i> Earlier to later · dashed over 1 h</span
@@ -93,7 +137,9 @@
             ></select>
           </div>
           <p class="chart-note" id="telNote"></p>
-          <div class="plot"><canvas id="telChart" aria-label="Telemetry time series"></canvas></div>
+          <div class="plot">
+            <canvas id="telChart" aria-label="Telemetry time series"></canvas>
+          </div>
         </section>
         <section class="panel">
           <div class="section-head">
@@ -105,7 +151,9 @@
             ></select>
           </div>
           <p class="chart-note" id="rfNote"></p>
-          <div class="plot"><canvas id="rfChart" aria-label="WSPR reception chart"></canvas></div>
+          <div class="plot">
+            <canvas id="rfChart" aria-label="WSPR reception chart"></canvas>
+          </div>
         </section>
       </div>
       <div class="zoom">
@@ -133,8 +181,9 @@
           <small>WSPR.live</small>
         </div>
         <p>
-          Callsign matches are candidate balloon reports. Verified slots match a documented
-          transmission time, callsign and grid. Paths connect grid centers.
+          Callsign matches are candidate balloon reports. Verified slots match a
+          documented transmission time, callsign and grid. Paths connect grid
+          centers.
         </p>
         <p id="rfStats"></p>
         <div class="tablebar">
@@ -156,29 +205,49 @@
           </table>
         </div>
         <div class="pager">
-          <button class="btn btn-outline-secondary btn-sm" id="prev">Previous</button
+          <button class="btn btn-outline-secondary btn-sm" id="prev">
+            Previous</button
           ><output id="page"></output
-          ><button class="btn btn-outline-secondary btn-sm" id="next">Next</button>
+          ><button class="btn btn-outline-secondary btn-sm" id="next">
+            Next
+          </button>
         </div>
       </section>
       <section class="panel export">
         <h2>Export data</h2>
-        <select class="form-select form-select-sm w-auto" id="dataset" aria-label="Export dataset">
+        <select
+          class="form-select form-select-sm w-auto"
+          id="dataset"
+          aria-label="Export dataset"
+        >
           <option value="telemetry">Decoded telemetry</option>
           <option value="receptions">Filtered WSPR reports</option>
           <option value="all">All WSPR reports in range</option></select
-        ><select class="form-select form-select-sm w-auto" id="format" aria-label="Export format">
+        ><select
+          class="form-select form-select-sm w-auto"
+          id="format"
+          aria-label="Export format"
+        >
           <option>CSV</option>
           <option>JSON</option>
           <option>GeoJSON</option>
           <option>KML</option></select
-        ><button class="btn btn-outline-secondary btn-sm" id="download">Download</button>
-        <button class="btn btn-outline-secondary btn-sm" id="cancelExport" hidden>Cancel</button
+        ><button class="btn btn-outline-secondary btn-sm" id="download">
+          Download
+        </button>
+        <button
+          class="btn btn-outline-secondary btn-sm"
+          id="cancelExport"
+          hidden
+        >
+          Cancel</button
         ><output id="exportStatus"></output>
       </section>
       <footer>
-        Data sources and references <a href="https://amateur.sondehub.org/">SondeHub Amateur</a
-        ><a href="https://wspr.live/">WSPR.live</a><a href="https://wsprnet.org/">WSPRnet</a
+        Data sources and references
+        <a href="https://amateur.sondehub.org/">SondeHub Amateur</a
+        ><a href="https://wspr.live/">WSPR.live</a
+        ><a href="https://wsprnet.org/">WSPRnet</a
         ><a href="https://wspr.rocks/">WSPR Rocks</a
         ><a href="/hab-licenses.txt">Software licenses</a>
       </footer>
